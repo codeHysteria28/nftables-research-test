@@ -1,0 +1,26 @@
+FROM kalilinux/kali-rolling
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    apache2 \
+    openssh-server \
+    iperf3 \
+    tcpdump \
+    curl \
+    iproute2 \
+    iputils-ping \
+    net-tools \
+    procps \
+    nano \
+    && rm -rf /var/lib/apt/lists/*
+
+# Configure Apache test page
+RUN echo "<h1>Internal Server - NFTables Testbed</h1><p>Connection successful.</p>" > /var/www/html/index.html
+
+# Configure SSH
+RUN mkdir -p /run/sshd && echo 'root:testbed123' | chpasswd && \
+    sed -i 's/#PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config
+
+# Startup script to launch services
+RUN echo '#!/bin/bash\nservice apache2 start\n/usr/sbin/sshd\nexec /bin/bash' > /start.sh && chmod +x /start.sh
+
+CMD ["/start.sh"]

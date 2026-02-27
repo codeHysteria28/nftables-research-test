@@ -1,0 +1,83 @@
+# ============================================================
+# NFTables Testbed — Docker Compose
+# ============================================================
+# Topology:
+#   External (172.20.0.10) <--[ext-net]--> Firewall (172.20.0.1 / 172.30.0.1) <--[int-net]--> Internal (172.30.0.10)
+#
+# Usage:
+#   docker-compose up -d
+#   docker exec -it firewall bash
+#   docker exec -it external bash
+#   docker exec -it internal bash
+# ============================================================
+
+services:
+
+  firewall:
+    build:
+      context: .
+      dockerfile: Dockerfile.firewall
+    container_name: firewall
+    hostname: firewall
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+    networks:
+      ext-net:
+        ipv4_address: 172.20.0.1
+      int-net:
+        ipv4_address: 172.30.0.1
+    privileged: true
+    tty: true
+    stdin_open: true
+
+  external:
+    build:
+      context: .
+      dockerfile: Dockerfile.external
+    container_name: external
+    hostname: external
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      ext-net:
+        ipv4_address: 172.20.0.10
+    depends_on:
+      - firewall
+    tty: true
+    stdin_open: true
+
+  internal:
+    build:
+      context: .
+      dockerfile: Dockerfile.internal
+    container_name: internal
+    hostname: internal
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      int-net:
+        ipv4_address: 172.30.0.10
+    depends_on:
+      - firewall
+    tty: true
+    stdin_open: true
+
+networks:
+  ext-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+          gateway: 172.20.0.254
+  int-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.254

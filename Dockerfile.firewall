@@ -1,0 +1,25 @@
+FROM kalilinux/kali-rolling
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    nftables \
+    conntrack \
+    tcpdump \
+    iperf3 \
+    iproute2 \
+    iputils-ping \
+    net-tools \
+    procps \
+    ulogd2 \
+    curl \
+    nano \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy nftables config and test scripts
+COPY nftables-testbed.conf /etc/nftables-testbed.conf
+COPY run-all-tests-firewall.sh /opt/tests/run-all-tests-firewall.sh
+RUN chmod +x /opt/tests/*.sh
+
+# Enable IP forwarding at runtime (also set via docker-compose sysctl)
+RUN echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf
+
+CMD ["/bin/bash"]

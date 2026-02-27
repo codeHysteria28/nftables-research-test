@@ -1,0 +1,22 @@
+FROM kalilinux/kali-rolling
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    hping3 \
+    nmap \
+    curl \
+    tcpdump \
+    iperf3 \
+    iproute2 \
+    iputils-ping \
+    net-tools \
+    netcat-openbsd \
+    apache2-utils \
+    procps \
+    nano \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy test scripts
+COPY test-*.sh /opt/tests/
+RUN chmod +x /opt/tests/*.sh 2>/dev/null || true
+
+CMD ["/bin/bash"]
